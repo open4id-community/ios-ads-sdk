@@ -2,7 +2,8 @@
 
 ## 0.2.0 (2026-12-20)
 
-- Objective-C bridge for native hosts (`@import Open4IDAds;`):
+- Objective-C bridge for native hosts (SwiftPM hosts import
+  `#import <Open4IDAds-Swift.h>`):
   - `Open4IDAdsObjC` — completion-handler `configureWithAppId:…completion:`
     (production endpoint or explicit `endpoint:`), dictionary
     `configureWithBootstrapDictionary:error:` /

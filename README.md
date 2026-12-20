@@ -80,9 +80,13 @@ the Google Mobile Ads SDK.
 ## Objective-C hosts
 
 The generated header exposes Objective-C facades with the same fail-fast
-behavior and completion-handler APIs (`@import Open4IDAds;`). Errors are
-`NSError` values in the `Open4IDAds` domain; read the stable string code from
-`userInfo[@"key"]` (`ads.not_configured`, `ads.disabled`,
+behavior and completion-handler APIs. SwiftPM hosts import the flattened
+header with `#import <Open4IDAds-Swift.h>` (the package omits a shared
+`module.modulemap` so hosts linking both `Open4IDSDK` and `Open4IDAds`
+avoid the include-directory collision; direct XCFramework consumers can use
+`@import Open4IDAds;` via the per-slice `Modules/module.modulemap`). Errors
+are `NSError` values in the `Open4IDAds` domain; read the stable string code
+from `userInfo[@"key"]` (`ads.not_configured`, `ads.disabled`,
 `ads.not_initialized`, `ads.format_not_configured`,
 `ads.bootstrap.<code>`, `ads.network`). Completion handlers run on the main
 queue.

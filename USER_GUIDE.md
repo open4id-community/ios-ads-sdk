@@ -122,16 +122,19 @@ func showRewarded() async throws {
 
 ## 6. Objective-C hosts
 
-Objective-C hosts use the generated header (`@import Open4IDAds;`) and the
-`ObjC` facade classes. Every async entry point takes a completion handler
-that runs on the main queue; `make`/`init` factories use an `NSError` out
-parameter. Errors are `NSError` values in the `Open4IDAds` domain — read the
-stable key from `userInfo[@"key"]` (`ads.not_configured`, `ads.disabled`,
-`ads.not_initialized`, `ads.format_not_configured`,
-`ads.bootstrap.<code>`, `ads.network`).
+Objective-C hosts import the generated header — SwiftPM hosts use
+`#import <Open4IDAds-Swift.h>` — and the `ObjC` facade classes. (The package
+omits a shared `module.modulemap`, so `@import Open4IDAds;` does not resolve
+for SwiftPM consumers; direct XCFramework consumers can use `@import` via
+the per-slice `Modules/module.modulemap`.) Every async entry point takes a
+completion handler that runs on the main queue; `make`/`init` factories use
+an `NSError` out parameter. Errors are `NSError` values in the `Open4IDAds`
+domain — read the stable key from `userInfo[@"key"]`
+(`ads.not_configured`, `ads.disabled`, `ads.not_initialized`,
+`ads.format_not_configured`, `ads.bootstrap.<code>`, `ads.network`).
 
 ```objc
-@import Open4IDAds;
+#import <Open4IDAds-Swift.h>
 
 NSError *error = nil;
 
