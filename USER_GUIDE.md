@@ -25,7 +25,7 @@ In Xcode: File → Add Package Dependencies… → enter
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.1.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.2.0"),
 ]
 ```
 
@@ -120,7 +120,90 @@ func showRewarded() async throws {
 }
 ```
 
-## 6. Errors
+## 6. Objective-C hosts
+
+Objective-C hosts use the generated header (`@import Open4IDAds;`) and the
+`ObjC` facade classes. Every async entry point takes a completion handler
+that runs on the main queue; `make`/`init` factories use an `NSError` out
+parameter. Errors are `NSError` values in the `Open4IDAds` domain — read the
+stable key from `userInfo[@"key"]` (`ads.not_configured`, `ads.disabled`,
+`ads.not_initialized`, `ads.format_not_configured`,
+`ads.bootstrap.<code>`, `ads.network`).
+
+```objc
+@import Open4IDAds;
+
+NSError *error = nil;
+
+[Open4IDAdsObjC configureWithAppId:@"app_…"
+                       environment:@"production"
+                     publicSdkKey:@"sdk_pk_…"
+                          bundleId:[[NSBundle mainBundle] bundleIdentifier]
+                        completion:^(NSError *configureError) {
+  if (configureError) {
+    // ads.disabled / ads.bootstrap.<code> / ads.network: stay ad-free.
+    return;
+  }
+  [Open4IDAdsObjC initializeWithCompletion:^(NSError *initError) {
+    if (initError) { return; } // ads.not_configured / ads.disabled
+    // Google Mobile Ads is ready; create controllers below.
+  }];
+}];
+
+// Banner
+Open4IDAdsBannerObjC *banner =
+    [[Open4IDAdsBannerObjC alloc] initWithRootViewController:self error:&error];
+if (banner) {
+  banner.view.translatesAutoresizingMaskIntoConstraints = NO;
+  [self.view addSubview:banner.view];
+  [banner load];
+}
+
+// Interstitial
+Open4IDAdsInterstitialObjC *interstitial =
+    [Open4IDAdsInterstitialObjC makeWithError:&error];
+if (interstitial) {
+  [interstitial loadWithCompletion:^(NSError *loadError) {
+    if (!loadError && interstitial.isLoaded) {
+      [interstitial presentFromViewController:self completion:^{
+        // Dismissed (or failed to present).
+      }];
+    }
+  }];
+}
+
+// Rewarded
+Open4IDAdsRewardedObjC *rewarded = [Open4IDAdsRewardedObjC makeWithError:&error];
+if (rewarded) {
+  rewarded.onReward = ^(NSString *format, NSInteger amount) {
+    // Grant the reward (for example coins) to the player.
+  };
+  [rewarded loadWithCompletion:^(NSError *loadError) {
+    if (!loadError && rewarded.isLoaded) {
+      [rewarded presentFromViewController:self completion:^{
+        // Dismissed (or failed to present).
+      }];
+    }
+  }];
+}
+```
+
+Already bootstrapped through your own code? Apply the parsed bootstrap
+dictionary without another network call:
+
+```objc
+NSError *error = nil;
+[Open4IDAdsObjC configureWithBootstrapDictionary:bootstrap error:&error];
+// The bootstrap's `ads` block alone also works:
+[Open4IDAdsObjC configureWithAdsDictionary:ads error:&error];
+```
+
+`Open4IDAdsObjC.isEnabled` reports whether the applied configuration serves
+ads on iOS. `loadWithCompletion:` reports `ads.format_not_configured` when no
+unit id is configured for that format, and `ads.network` for Google-side load
+failures.
+
+## 7. Errors
 
 | Error | Meaning | Typical handling |
 |---|---|---|
@@ -129,9 +212,13 @@ func showRewarded() async throws {
 | `AdsError.notInitialized` | `initialize` never completed | Call initialize before serving. |
 | `AdsError.formatNotConfigured(_:)` | No unit id for that format | Serve a different format or none. |
 | `AdsError.bootstrap(_:)` | Bootstrap failed (code carried) | Retry next launch; never block gameplay. |
-| `AdsError.network(_:)` | Transport failure | Retry next launch. |
+| `AdsError.network(_:)` | Transport or ad load failure | Retry next launch; never block gameplay. |
 
-## 7. Verifying on a device
+Objective-C hosts read the same stable key from `NSError.userInfo[@"key"]`
+(`ads.not_configured`, `ads.disabled`, `ads.not_initialized`,
+`ads.format_not_configured`, `ads.bootstrap.<code>`, `ads.network`).
+
+## 8. Verifying on a device
 
 1. **Simulator**: Google always serves test ads — no configuration needed.
 2. **Real device**: run once; the console prints the device hash. Add it to
@@ -140,10 +227,9 @@ func showRewarded() async throws {
 4. Flip the Portal block off and confirm every entry point throws
    `AdsError.disabled` and no ad loads.
 
-## 8. Notes
+## 9. Notes
 
 - The SDK never gates gameplay on ads: every failure is a typed error the
   host catches.
 - Revenue and impression reporting stays in the AdMob console; Open4ID does
   not collect ad metrics in this version.
-- An Objective-C bridge for Cocos2d-x hosts is a planned follow-up.

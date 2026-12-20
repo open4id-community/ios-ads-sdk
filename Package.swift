@@ -25,8 +25,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "Open4IDAds",
-            url: "https://github.com/open4id-community/ios-ads-sdk/releases/download/v0.1.0/Open4IDAds-0.1.0.xcframework.zip",
-            checksum: "3a8d055ab9027039db81554d08602dcf86df09b1b77560f22514ffc53b09f5fd"
+            url: "https://github.com/open4id-community/ios-ads-sdk/releases/download/v0.2.0/Open4IDAds-0.2.0.xcframework.zip",
+            checksum: "8143d8c12cd708698a674a6a3a3f1853ea57ae82e835171beb58bcb3241e8ee9"
         ),
         .target(
             name: "Open4IDAdsGoogleMobileAds",

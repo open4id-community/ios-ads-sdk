@@ -20,7 +20,7 @@ are unaffected.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.1.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.2.0"),
 ]
 ```
 
@@ -76,6 +76,42 @@ if rewarded.isLoaded { await rewarded.present(from: self) }
 Controllers fail fast with typed errors (`AdsError.notConfigured`,
 `.disabled`, `.notInitialized`, `.formatNotConfigured(_:)`) before touching
 the Google Mobile Ads SDK.
+
+## Objective-C hosts
+
+The generated header exposes Objective-C facades with the same fail-fast
+behavior and completion-handler APIs (`@import Open4IDAds;`). Errors are
+`NSError` values in the `Open4IDAds` domain; read the stable string code from
+`userInfo[@"key"]` (`ads.not_configured`, `ads.disabled`,
+`ads.not_initialized`, `ads.format_not_configured`,
+`ads.bootstrap.<code>`, `ads.network`). Completion handlers run on the main
+queue.
+
+```objc
+Open4IDAdsObjC configureWithAppId:environment:publicSdkKey:bundleId:completion:
+// or ...endpoint:completion: for a custom Core API base
+[Open4IDAdsObjC initializeWithCompletion:];
+// Already hold the parsed bootstrap dictionary (no second network call):
+[Open4IDAdsObjC configureWithBootstrapDictionary:bootstrap error:&error];
+// ...or its ads block directly:
+[Open4IDAdsObjC configureWithAdsDictionary:ads error:&error];
+
+Open4IDAdsBannerObjC *banner =
+    [[Open4IDAdsBannerObjC alloc] initWithRootViewController:self error:&error];
+[banner load];
+
+Open4IDAdsInterstitialObjC *interstitial =
+    [Open4IDAdsInterstitialObjC makeWithError:&error];
+[interstitial loadWithCompletion:^(NSError *error) { … }];
+[interstitial presentFromViewController:self completion:^{ … }];
+
+Open4IDAdsRewardedObjC *rewarded = [Open4IDAdsRewardedObjC makeWithError:&error];
+rewarded.onReward = ^(NSString *format, NSInteger amount) { /* grant reward */ };
+[rewarded loadWithCompletion:^(NSError *error) { … }];
+[rewarded presentFromViewController:self completion:^{ … }];
+```
+
+See `USER_GUIDE.md` for the complete Objective-C sample.
 
 ## Testing
 
