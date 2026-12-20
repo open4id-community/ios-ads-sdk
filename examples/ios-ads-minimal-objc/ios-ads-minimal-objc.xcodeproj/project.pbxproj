@@ -120,7 +120,7 @@
 			);
 			mainGroup = C10000000000000000000F01;
 			packageReferences = (
-				C10000000000000000000D02 /* XCLocalSwiftPackageReference "../../sdks/ads/ios" */,
+				C10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */,
 			);
 			productRefGroup = C10000000000000000000F03 /* Products */;
 			projectDirPath = "";
@@ -274,7 +274,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		C10000000000000000000D02 /* XCLocalSwiftPackageReference "../../sdks/ads/ios" */ = {
+		C10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/open4id-community/ios-ads-sdk";
 			requirement = {
@@ -287,7 +287,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		C10000000000000000000D01 /* Open4IDAds */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = C10000000000000000000D02 /* XCLocalSwiftPackageReference "../../sdks/ads/ios" */;
+			package = C10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */;
 			productName = Open4IDAds;
 		};
 /* End XCSwiftPackageProductDependency section */
