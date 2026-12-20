@@ -32,6 +32,26 @@
 	<string>1</string>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<!-- Scene-lifecycle adoption: the iOS 27 SDK terminates apps that use
+	     the legacy AppDelegate window without a scene manifest + delegate
+	     (same pattern as examples/ios-sdk-minimal-objc). -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default</string>
+					<key>UISceneDelegateClassName</key>
+					<string>SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

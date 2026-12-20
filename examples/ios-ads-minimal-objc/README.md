@@ -41,7 +41,8 @@ that is the SDK's fail-fast contract, not a sample bug.
 | File | Purpose |
 |------|---------|
 | `main.m` | App entry point (`UIApplicationMain`) |
-| `AppDelegate.h/.m` | App delegate; creates the window and root view controller |
+| `AppDelegate.h/.m` | App delegate; scene configuration (the iOS 27 SDK requires scene-lifecycle adoption) |
+| `SceneDelegate.h/.m` | Creates the window and root view controller (same pattern as `ios-sdk-minimal-objc`) |
 | `ViewController.h/.m` | Config fields, the five ads actions, log console, autotest hook |
 | `Info.plist` | Bundle config + `GADApplicationIdentifier` (Google's TEST app id) |
 | `ios-ads-minimal-objc.xcodeproj/` | Xcode project referencing the published `ios-ads-sdk` SwiftPM package |
@@ -113,3 +114,7 @@ SIMCTL_CHILD_OPEN4ID_AUTOTEST=ads-banner   # or ads-interstitial, ads-rewarded
 
 The ads autotest modes configure + initialize with the field values, then
 exercise one format and append the typed outcomes to the shared console.
+Every console line is also mirrored to stdout and to
+`Documents/open4id-log.txt` inside the app container, so a device session
+can be inspected afterwards with
+`xcrun devicectl device copy from --domain-type appDataContainer`.

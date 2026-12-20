@@ -177,9 +177,10 @@ static NSString *AdsKey(NSError *error) {
 
 - (UIButton *)button:(NSString *)title action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    [button setTitle:title forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    button.contentEdgeInsets = UIEdgeInsetsMake(10, 12, 10, 12);
+    UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
+    configuration.title = title;
+    configuration.contentInsets = NSDirectionalEdgeInsetsMake(10, 12, 10, 12);
+    button.configuration = configuration;
     button.layer.borderColor = [UIColor systemBlueColor].CGColor;
     button.layer.borderWidth = 1;
     button.layer.cornerRadius = 8;
@@ -193,6 +194,24 @@ static NSString *AdsKey(NSError *error) {
     [self.logLines addObject:line];
     self.logView.text = [self.logLines componentsJoinedByString:@"\n"];
     [self.logView scrollRangeToVisible:NSMakeRange(self.logView.text.length, 0)];
+    // Console + file mirror so an automated device session can be inspected
+    // afterwards without the screen (same pattern as the core samples):
+    // `devicectl device copy from --domain-type appDataContainer` pulls
+    // Documents/open4id-log.txt off the device.
+    printf("[ios-ads-minimal-objc] %s\n", line.UTF8String);
+    [self persistLog];
+}
+
+/// Mirrors the log console into Documents/open4id-log.txt.
+- (void)persistLog {
+    NSURL *documents = [[[NSFileManager defaultManager] URLsForDirectory:NSDocumentDirectory
+                                                                inDomains:NSUserDomainMask] firstObject];
+    if (!documents) {
+        return;
+    }
+    NSURL *url = [documents URLByAppendingPathComponent:@"open4id-log.txt"];
+    NSString *text = [self.logLines componentsJoinedByString:@"\n"];
+    [text writeToURL:url atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
 #pragma mark Ads actions
@@ -201,6 +220,13 @@ static NSString *AdsKey(NSError *error) {
 /// the public ads block, then Google Mobile Ads is initialized with the
 /// configured app ID and test devices.
 - (void)configureAndInitialize {
+    [self configureAndInitializeWithCompletion:nil];
+}
+
+/// Same flow with an optional completion (runs on the main queue after
+/// initialize finished, `succeeded` = both steps applied); the launch-time
+/// autotest chains the format exercise off it instead of a fixed delay.
+- (void)configureAndInitializeWithCompletion:(void (^ _Nullable)(BOOL succeeded))completion {
     __weak typeof(self) weakSelf = self;
     [Open4IDAdsObjC configureWithAppId:self.appIdField.text
                            environment:self.environmentField.text
@@ -210,16 +236,19 @@ static NSString *AdsKey(NSError *error) {
                             completion:^(NSError *error) {
         if (error) {
             [weakSelf log:[NSString stringWithFormat:@"ads configure failed: %@", AdsKey(error)]];
+            if (completion) { completion(NO); }
             return;
         }
         [Open4IDAdsObjC initializeWithCompletion:^(NSError *initError) {
             if (initError) {
                 [weakSelf log:[NSString stringWithFormat:@"ads initialize failed: %@",
                                                   AdsKey(initError)]];
+                if (completion) { completion(NO); }
                 return;
             }
             [weakSelf log:[NSString stringWithFormat:@"ads: initialized (isEnabled=%@)",
                          Open4IDAdsObjC.isEnabled ? @"YES" : @"NO"]];
+            if (completion) { completion(YES); }
         }];
     }];
 }
@@ -343,20 +372,28 @@ static NSString *AdsKey(NSError *error) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         [weakSelf log:@"autotest: ads configure + initialize"];
-        [weakSelf configureAndInitialize];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            if ([autotest isEqualToString:@"ads-banner"]) {
-                [weakSelf showBanner];
-                [weakSelf log:@"autotest: banner request returned; keeping it pinned"];
-            } else if ([autotest isEqualToString:@"ads-interstitial"]) {
-                [weakSelf log:@"autotest: interstitial load + present"];
-                [weakSelf showInterstitial];
-            } else if ([autotest isEqualToString:@"ads-rewarded"]) {
-                [weakSelf log:@"autotest: rewarded load + present"];
-                [weakSelf showRewarded];
+        // Chain the format exercise off the async configure completion
+        // (not a fixed delay), so the banner/interstitial/rewarded call can
+        // never race the bootstrap + Google Mobile Ads startup.
+        [weakSelf configureAndInitializeWithCompletion:^(BOOL succeeded) {
+            if (!succeeded) {
+                [weakSelf log:@"autotest: configure/initialize failed; stopping"];
+                return;
             }
-        });
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                if ([autotest isEqualToString:@"ads-banner"]) {
+                    [weakSelf showBanner];
+                    [weakSelf log:@"autotest: banner request returned; keeping it pinned"];
+                } else if ([autotest isEqualToString:@"ads-interstitial"]) {
+                    [weakSelf log:@"autotest: interstitial load + present"];
+                    [weakSelf showInterstitial];
+                } else if ([autotest isEqualToString:@"ads-rewarded"]) {
+                    [weakSelf log:@"autotest: rewarded load + present"];
+                    [weakSelf showRewarded];
+                }
+            });
+        }];
     });
 }
 
