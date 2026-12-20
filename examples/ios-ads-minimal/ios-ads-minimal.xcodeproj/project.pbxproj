@@ -1,0 +1,323 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000B01 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000A01 /* ContentView.swift */; };
+		A10000000000000000000B02 /* Open4IDMinimalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000A02 /* Open4IDMinimalApp.swift */; };
+		A10000000000000000000B03 /* Open4IDSDK in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000D01 /* Open4IDSDK */; };
+		A10000000000000000000B04 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000D04 /* GoogleSignIn */; };
+		A10000000000000000000B05 /* Open4IDSocialClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000A04 /* Open4IDSocialClient.swift */; };
+		A10000000000000000000B07 /* Open4IDAds in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000D06 /* Open4IDAds */; };
+		A10000000000000000000B06 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000A05 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000A01 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000A02 /* Open4IDMinimalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Open4IDMinimalApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000A03 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000A04 /* Open4IDSocialClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Open4IDSocialClient.swift; sourceTree = "<group>"; };
+		A10000000000000000000A05 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A10000000000000000000C01 /* ios-ads-minimal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ios-ads-minimal.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000E01 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000B03 /* Open4IDSDK in Frameworks */,
+				A10000000000000000000B04 /* GoogleSignIn in Frameworks */,
+				A10000000000000000000B07 /* Open4IDAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000F01 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000F02 /* ios-ads-minimal */,
+				A10000000000000000000F03 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000F02 /* ios-ads-minimal */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000A01 /* ContentView.swift */,
+				A10000000000000000000A02 /* Open4IDMinimalApp.swift */,
+				A10000000000000000000A04 /* Open4IDSocialClient.swift */,
+				A10000000000000000000A05 /* Assets.xcassets */,
+				A10000000000000000000A03 /* Info.plist */,
+			);
+			name = "ios-ads-minimal";
+			sourceTree = "<group>";
+		};
+		A10000000000000000000F03 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000C01 /* ios-ads-minimal.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000G01 /* ios-ads-minimal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000H01 /* Build configuration list for PBXNativeTarget "ios-ads-minimal" */;
+			buildPhases = (
+				A10000000000000000000I01 /* Sources */,
+				A10000000000000000000E01 /* Frameworks */,
+				A10000000000000000000I02 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "ios-ads-minimal";
+			packageProductDependencies = (
+				A10000000000000000000D01 /* Open4IDSDK */,
+				A10000000000000000000D04 /* GoogleSignIn */,
+				A10000000000000000000D06 /* Open4IDAds */,
+			);
+			productName = "ios-ads-minimal";
+			productReference = A10000000000000000000C01 /* ios-ads-minimal.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000J01 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A10000000000000000000G01 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A10000000000000000000H04 /* Build configuration list for PBXProject "ios-ads-minimal" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000F01;
+			packageReferences = (
+				A10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-sdk" */,
+				A10000000000000000000D07 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */,
+				A10000000000000000000D03 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
+			productRefGroup = A10000000000000000000F03 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000G01 /* ios-ads-minimal */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000I02 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000B06 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000I01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000B01 /* ContentView.swift in Sources */,
+				A10000000000000000000B02 /* Open4IDMinimalApp.swift in Sources */,
+				A10000000000000000000B05 /* Open4IDSocialClient.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000H02 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = S64RW26J76;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.open4id.example.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A10000000000000000000H03 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGNING_ALLOWED = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = S64RW26J76;
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				INFOPLIST_FILE = Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.open4id.example.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000H05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000H06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGNING_ALLOWED = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000H01 /* Build configuration list for PBXNativeTarget "ios-ads-minimal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000H02 /* Debug */,
+				A10000000000000000000H03 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000H04 /* Build configuration list for PBXProject "ios-ads-minimal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000H05 /* Debug */,
+				A10000000000000000000H06 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000D03 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.1.0;
+			};
+		};
+		A10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/open4id-community/ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.1;
+			};
+		};
+		A10000000000000000000D07 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/open4id-community/ios-ads-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000D01 /* Open4IDSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-sdk" */;
+			productName = Open4IDSDK;
+		};
+		A10000000000000000000D04 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000D03 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		A10000000000000000000D06 /* Open4IDAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000D07 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */;
+			productName = Open4IDAds;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A10000000000000000000J01 /* Project object */;
+}

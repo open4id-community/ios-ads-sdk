@@ -1,0 +1,6 @@
+.DS_Store
+.build/
+.swiftpm/
+Package.resolved
+Open4IDAds-*.xcframework
+Open4IDAds-*.xcframework.zip
