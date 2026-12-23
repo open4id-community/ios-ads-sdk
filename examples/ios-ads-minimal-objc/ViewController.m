@@ -8,6 +8,7 @@
 // Clang module for binary targets. Everything else matches the SDK docs —
 // Open4IDAdsObjC facades, NSError domain Open4IDAds, userInfo[@"key"].
 #import <Open4IDAds-Swift.h>
+#import <AppTrackingTransparency/AppTrackingTransparency.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -239,18 +240,55 @@ static NSString *AdsKey(NSError *error) {
             if (completion) { completion(NO); }
             return;
         }
-        [Open4IDAdsObjC initializeWithCompletion:^(NSError *initError) {
-            if (initError) {
-                [weakSelf log:[NSString stringWithFormat:@"ads initialize failed: %@",
-                                                  AdsKey(initError)]];
-                if (completion) { completion(NO); }
-                return;
-            }
-            [weakSelf log:[NSString stringWithFormat:@"ads: initialized (isEnabled=%@)",
-                         Open4IDAdsObjC.isEnabled ? @"YES" : @"NO"]];
-            if (completion) { completion(YES); }
-        }];
+        // App Tracking Transparency first (Ask App Not to Track): requested
+        // only while the status is not determined and the app declares a
+        // usage description; Apple shows the prompt at most once per
+        // install. Then the consent-gated initialize: the SDK gathers
+        // GDPR/TCF consent through the UMP SDK before the Google Mobile Ads
+        // SDK starts; consent failures carry ads.consent.* keys.
+        if ([NSBundle.mainBundle objectForInfoDictionaryKey:
+                @"NSUserTrackingUsageDescription"] != nil
+            && [ATTrackingManager trackingAuthorizationStatus]
+                == ATTrackingManagerAuthorizationStatusNotDetermined) {
+            [ATTrackingManager
+                requestTrackingAuthorizationWithCompletionHandler:^(
+                    ATTrackingManagerAuthorizationStatus status) {
+                [weakSelf initializeAdsThen:completion];
+            }];
+            return;
+        }
+        [weakSelf initializeAdsThen:completion];
     }];
+}
+
+/// Consent-gated initialize (UMP first, then Google Mobile Ads); the view
+/// controller presents the UMP form when one is required.
+- (void)initializeAdsThen:(void (^ _Nullable)(BOOL succeeded))completion {
+    __weak typeof(self) weakSelf = self;
+    [Open4IDAdsObjC initializeFromViewController:self
+                                      completion:^(NSError *initError) {
+        if (initError) {
+            [weakSelf log:[NSString stringWithFormat:@"ads initialize failed: %@",
+                                              AdsKey(initError)]];
+            if (completion) { completion(NO); }
+            return;
+        }
+        [weakSelf log:[NSString stringWithFormat:@"ads: initialized (isEnabled=%@, att=%@)",
+                     Open4IDAdsObjC.isEnabled ? @"YES" : @"NO",
+                     [self appTrackingStatusName]]];
+        if (completion) { completion(YES); }
+    }];
+}
+
+/// The ATT decision for the log console.
+- (NSString *)appTrackingStatusName {
+    switch ([ATTrackingManager trackingAuthorizationStatus]) {
+        case ATTrackingManagerAuthorizationStatusNotDetermined: return @"not_determined";
+        case ATTrackingManagerAuthorizationStatusRestricted: return @"restricted";
+        case ATTrackingManagerAuthorizationStatusDenied: return @"denied";
+        case ATTrackingManagerAuthorizationStatusAuthorized: return @"authorized";
+    }
+    return @"unknown";
 }
 
 /// Host-injected configuration: apply an already-parsed bootstrap `ads`

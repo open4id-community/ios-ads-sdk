@@ -3,8 +3,16 @@
 The ads variant of the core [`ios-sdk-minimal`](https://github.com/open4id-community/ios-sdk/tree/main/examples/ios-sdk-minimal)
 sample: the same auth flows (bootstrap, social, session, email/password) plus
 the **Open4ID ads SDK** — standalone configure (reading the public `ads`
-block), Google Mobile Ads initialization, banner, interstitial, and rewarded,
-each logging its typed outcomes into the shared console.
+block), consent-gated Google Mobile Ads initialization, banner,
+interstitial, and rewarded, each logging its typed outcomes into the shared
+console.
+
+Ads initialization requests **App Tracking Transparency** first (Apple's
+"Ask App Not to Track" prompt — the sample declares
+`NSUserTrackingUsageDescription`), then gathers **GDPR/TCF v2.2 consent**
+through the SDK's built-in UMP flow (`Open4IDAds.initialize(from:)`) before
+the Google Mobile Ads SDK starts. Consent failures surface as
+`ads.consent.*` keys; without ATT Google serves non-personalized ads.
 
 Same bundle id (`com.open4id.example.ios`) and redirect URI as
 `ios-sdk-minimal` — installing one replaces the other on the device.

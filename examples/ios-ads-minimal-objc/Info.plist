@@ -12,6 +12,8 @@
 	     real ads; replace it with your application's AdMob app id from
 	     the Portal's Ads tab (the same value Open4IDAds.configure reads
 	     from the bootstrap). -->
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Your data will be used to personalize the ads you see in this game.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~3347511713</string>
 	<key>GADIsAdManagerEnabled</key>

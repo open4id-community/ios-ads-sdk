@@ -5,6 +5,14 @@ consuming the **Open4ID Ads SDK** from a pure ObjC iOS app — no Swift, no
 SwiftUI — through the `Open4IDAdsObjC` facades (`Open4IDAdsBannerObjC`,
 `Open4IDAdsInterstitialObjC`, `Open4IDAdsRewardedObjC`).
 
+Ads initialization requests **App Tracking Transparency** first (Apple's
+"Ask App Not to Track" prompt — the sample declares
+`NSUserTrackingUsageDescription`), then gathers **GDPR/TCF v2.2 consent**
+through the SDK's built-in UMP flow
+(`[Open4IDAdsObjC initializeFromViewController:completion:]`) before the
+Google Mobile Ads SDK starts. Consent failures surface as `ads.consent.*`
+keys; without ATT Google serves non-personalized ads.
+
 The sample links **only** the ads package: the ads SDK is standalone by
 design (decision D1), so an ObjC host that already has its own auth (Cocos2d-x,
 custom backends) never needs the core SDK. The auth/payments Objective-C

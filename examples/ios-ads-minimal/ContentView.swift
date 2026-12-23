@@ -1,5 +1,6 @@
 import SwiftUI
 import os
+import AppTrackingTransparency
 import Open4IDSDK
 import Open4IDAds
 
@@ -386,7 +387,21 @@ struct ContentView: View {
         guard let platform = configuration.platformConfiguration else {
             return "ads: block enabled=\(configuration.enabled), no ios platform entry"
         }
-        try await Open4IDAds.initialize()
+        // App Tracking Transparency first (Ask App Not to Track): requested
+        // only while the status is not determined and the app declares a
+        // usage description; Apple shows the prompt at most once per
+        // install. The consent-gated initialize below then gathers GDPR/TCF
+        // consent through the UMP SDK before the Google Mobile Ads SDK
+        // starts; consent failures surface as `ads.consent.*` keys.
+        if Bundle.main.object(forInfoDictionaryKey: "NSUserTrackingUsageDescription") != nil,
+           ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+        }
+        do {
+            try await Open4IDAds.initialize(from: nil)
+        } catch let error as AdsError where error.key.hasPrefix("ads.consent.") {
+            return "ads: consent — \(error.key)"
+        }
         let formats = AdFormat.allCases
             .filter { platform.unitId(for: $0)?.isEmpty == false }
             .map(\.rawValue)
