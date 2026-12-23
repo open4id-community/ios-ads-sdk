@@ -25,7 +25,7 @@ In Xcode: File → Add Package Dependencies… → enter
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.2.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.3.0"),
 ]
 ```
 
@@ -73,8 +73,60 @@ instead and skip the second network call:
 
 ```swift
 try Open4IDAds.configure(with: adsBlockFromCoreBootstrap)
-try await Open4IDAds.initialize()
+try await Open4IDAds.initialize(from: viewController)
 ```
+
+### EU consent (UMP, built in)
+
+`initialize(from:)` gathers GDPR/TCF v2.2 consent through Google's UMP SDK
+(a Google-certified CMP) before the Google Mobile Ads SDK starts, as
+required for serving ads in the EEA/UK (Google EU user consent policy):
+
+1. `requestConsentInfoUpdate` on every app launch.
+2. `ConsentForm.loadAndPresentIfRequired` — presents the privacy message
+   when one is required; returns immediately elsewhere.
+3. Start the Google Mobile Ads SDK only when `canRequestAds` is true — a
+   previous session's decision counts, including when the update request
+   itself fails.
+
+```swift
+do {
+    try await Open4IDAds.initialize(from: viewController)
+    // ads ready — serve now
+} catch let error as AdsError where error.key.hasPrefix("ads.consent.") {
+    // ads.consent.update_failed | ads.consent.form_failed |
+    // ads.consent.not_granted — keep playing without ads.
+} catch {
+    // ads.disabled / ads.bootstrap.* / ads.network
+}
+```
+
+Host-readable consent queries (no UMP types leak into your code):
+
+| Call | Meaning |
+|---|---|
+| `Open4IDAds.consentStatus` | `unknown` \| `not_required` \| `required` \| `obtained` |
+| `Open4IDAds.canRequestAds` | Ad requests are allowed under the gathered consent |
+| `Open4IDAds.privacyOptionsRequired` | A visible privacy options entry point is required |
+
+When `privacyOptionsRequired` is true, offer an always-available privacy
+settings button that presents the form again:
+
+```swift
+if Open4IDAds.privacyOptionsRequired {
+    privacyButton.isHidden = false
+    // In the button handler:
+    try await Open4IDAds.showPrivacyOptionsForm(from: viewController)
+}
+```
+
+The plain `initialize()` keeps its old behavior (no consent gathering) for
+hosts that run their own Google-certified CMP.
+
+Publishing note: publish a privacy message for your AdMob app under
+**Privacy & messaging** in the AdMob UI, otherwise the UMP SDK answers
+`not_required` and no form appears (see Google's "Troubleshoot consent
+status").
 
 ## 5. Serve ads
 
@@ -147,8 +199,11 @@ NSError *error = nil;
     // ads.disabled / ads.bootstrap.<code> / ads.network: stay ad-free.
     return;
   }
-  [Open4IDAdsObjC initializeWithCompletion:^(NSError *initError) {
-    if (initError) { return; } // ads.not_configured / ads.disabled
+  // Consent-gated: gathers GDPR/TCF consent through the UMP SDK first
+  // (section 4, "EU consent"); the error carries an ads.consent.* key.
+  [Open4IDAdsObjC initializeFromViewController:self
+                                    completion:^(NSError *initError) {
+    if (initError) { return; } // ads.not_configured / ads.disabled / ads.consent.*
     // Google Mobile Ads is ready; create controllers below.
   }];
 }];
@@ -206,6 +261,12 @@ ads on iOS. `loadWithCompletion:` reports `ads.format_not_configured` when no
 unit id is configured for that format, and `ads.network` for Google-side load
 failures.
 
+Consent queries mirror the Swift API: `Open4IDAdsObjC.consentStatus`
+(`unknown` | `not_required` | `required` | `obtained`),
+`Open4IDAdsObjC.canRequestAds`, `Open4IDAdsObjC.privacyOptionsRequired`, and
+`[Open4IDAdsObjC showPrivacyOptionsFormFromViewController:nil completion:…]`
+for the always-available privacy settings entry point.
+
 ## 7. Errors
 
 | Error | Meaning | Typical handling |
@@ -216,10 +277,15 @@ failures.
 | `AdsError.formatNotConfigured(_:)` | No unit id for that format | Serve a different format or none. |
 | `AdsError.bootstrap(_:)` | Bootstrap failed (code carried) | Retry next launch; never block gameplay. |
 | `AdsError.network(_:)` | Transport or ad load failure | Retry next launch; never block gameplay. |
+| `AdsError.consentUpdate(_:)` | UMP consent info update failed, no previous consent | Retry next launch; never block gameplay. |
+| `AdsError.consentForm(_:)` | Consent / privacy options form failed | Retry next launch. |
+| `AdsError.consentNotGranted` | Consent completed without permission to request ads | Treat as "no ads" (respect the user's choice). |
 
 Objective-C hosts read the same stable key from `NSError.userInfo[@"key"]`
 (`ads.not_configured`, `ads.disabled`, `ads.not_initialized`,
-`ads.format_not_configured`, `ads.bootstrap.<code>`, `ads.network`).
+`ads.format_not_configured`, `ads.bootstrap.<code>`, `ads.network`,
+`ads.consent.update_failed`, `ads.consent.form_failed`,
+`ads.consent.not_granted`).
 
 ## 8. Verifying on a device
 
