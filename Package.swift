@@ -14,19 +14,24 @@ let package = Package(
     products: [
         .library(
             name: "Open4IDAds",
-            targets: ["Open4IDAds", "Open4IDAdsGoogleMobileAds"]
+            targets: ["Open4IDAds", "Open4IDAdsGoogleMobileAds", "Open4IDAdsGoogleUserMessagingPlatform"]
         )
     ],
     dependencies: [
         .package(
             url: "https://github.com/googleads/swift-package-manager-google-mobile-ads",
-            from: "12.0.0")
+            from: "12.0.0"),
+        // The 0.3.0 binary's consent flow imports UMP symbols; keep the SDK
+        // in the product's target graph so SwiftPM links it for consumers.
+        .package(
+            url: "https://github.com/googleads/swift-package-manager-google-user-messaging-platform",
+            from: "3.0.0")
     ],
     targets: [
         .binaryTarget(
             name: "Open4IDAds",
-            url: "https://github.com/open4id-community/ios-ads-sdk/releases/download/v0.2.0/Open4IDAds-0.2.0.xcframework.zip",
-            checksum: "8143d8c12cd708698a674a6a3a3f1853ea57ae82e835171beb58bcb3241e8ee9"
+            url: "https://github.com/open4id-community/ios-ads-sdk/releases/download/v0.3.0/Open4IDAds-0.3.0.xcframework.zip",
+            checksum: "c50505aa4730fb425590a4a56d189d5ed8021a458d938373db3d84a23845116e"
         ),
         .target(
             name: "Open4IDAdsGoogleMobileAds",
@@ -36,6 +41,15 @@ let package = Package(
                     package: "swift-package-manager-google-mobile-ads")
             ],
             path: "Sources/Open4IDAdsGoogleMobileAds"
+        ),
+        .target(
+            name: "Open4IDAdsGoogleUserMessagingPlatform",
+            dependencies: [
+                .product(
+                    name: "GoogleUserMessagingPlatform",
+                    package: "swift-package-manager-google-user-messaging-platform")
+            ],
+            path: "Sources/Open4IDAdsGoogleUserMessagingPlatform"
         )
     ]
 )

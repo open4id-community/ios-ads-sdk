@@ -20,13 +20,15 @@ are unaffected.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.2.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.3.0"),
 ]
 ```
 
 Add the `Open4IDAds` product to your app target. The package serves a
 prebuilt XCFramework from this repository's GitHub Release and resolves the
-`GoogleMobileAds` dependency automatically.
+`GoogleMobileAds` and `GoogleUserMessagingPlatform` dependencies
+automatically (0.3.0 gathers GDPR/TCF v2.2 consent through Google's UMP SDK
+before the Google Mobile Ads SDK starts — EU user consent policy).
 
 The host must also carry the AdMob application id in its `Info.plist`
 (`GADApplicationIdentifier`) — the value equals the Portal's AdMob app ID for
