@@ -128,6 +128,36 @@ Publishing note: publish a privacy message for your AdMob app under
 `not_required` and no form appears (see Google's "Troubleshoot consent
 status").
 
+### App Tracking Transparency (ATT)
+
+ATT is separate from UMP: UMP collects GDPR/TCF consent, ATT is Apple's
+IDFA permission ("Ask App Not to Track"). Without ATT, Google serves
+non-personalized ads; for personalized ads, hosts must:
+
+1. Add `NSUserTrackingUsageDescription` to the app's `Info.plist`.
+2. Request ATT **before** the first ad request — Apple crashes an ATT
+   request without the usage description, and the prompt should not be
+   stacked on top of the UMP form.
+
+The SDK does not call ATT itself (it is app-scoped policy). A host-side
+pattern that requests ATT only when the usage description is declared:
+
+```objc
+#import <AppTrackingTransparency/AppTrackingTransparency.h>
+
+if ([NSBundle.mainBundle objectForInfoDictionaryKey:
+        @"NSUserTrackingUsageDescription"] != nil
+    && [ATTrackingManager trackingAuthorizationStatus]
+        == ATTrackingManagerAuthorizationStatusNotDetermined) {
+    [ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:
+        ^(ATTrackingManagerAuthorizationStatus status) {
+        [Open4IDAdsObjC initializeFromViewController:self completion:…];
+    }];
+} else {
+    [Open4IDAdsObjC initializeFromViewController:self completion:…];
+}
+```
+
 ## 5. Serve ads
 
 ### Banner
