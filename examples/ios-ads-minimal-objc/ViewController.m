@@ -1,14 +1,16 @@
 #import "ViewController.h"
 
-// Pure-Objective-C consumer of the Open4ID Ads SDK. This sample resolves
-// the published binary package through SwiftPM, so the generated header is
-// imported directly: the XCFramework omits a shared module.modulemap on
-// purpose (it would collide with the core Open4IDSDK binary in hosts
-// linking both packages), and SwiftPM does not synthesize an Open4IDAds
-// Clang module for binary targets. Everything else matches the SDK docs —
-// Open4IDAdsObjC facades, NSError domain Open4IDAds, userInfo[@"key"].
+// Pure-Objective-C consumer of the Open4ID Ads SDK through the optional
+// Open4IDAdsBridge product. This sample resolves the published binary
+// package through SwiftPM, so the generated headers are imported directly:
+// the XCFrameworks omit a shared module.modulemap on purpose (it would
+// collide with the core Open4IDSDK binary in hosts linking both packages),
+// and SwiftPM does not synthesize Clang modules for binary targets.
+// Everything else matches the SDK docs (USER_GUIDE.md section 9) —
+// Open4IDAdsBridge, semantic events, the Open4IDAds NSError contract,
+// userInfo[@"key"].
+#import <Open4IDAdsBridge-Swift.h>
 #import <Open4IDAds-Swift.h>
-#import <AppTrackingTransparency/AppTrackingTransparency.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,7 +23,8 @@ static NSString *const kGoogleTestRewardedId = @"ca-app-pub-3940256099942544/522
 
 /// Stable error key for the log console: userInfo[@"key"] (ads.disabled,
 /// ads.not_configured, ads.format_not_configured, ads.bootstrap.<code>,
-/// ads.network, …), falling back to the localized description.
+/// bridge.not_configured, ads.network, …), falling back to the localized
+/// description.
 static NSString *AdsKey(NSError *error) {
     id key = [error.userInfo objectForKey:@"key"];
     if ([key isKindOfClass:[NSString class]] && [(NSString *)key length] > 0) {
@@ -45,9 +48,9 @@ static NSString *AdsKey(NSError *error) {
 @property (strong, nonatomic) UITextView *logView;
 @property (strong, nonatomic) NSMutableArray<NSString *> *logLines;
 
-/// The pinned banner (replaced on every "Ads: banner" tap instead of
-/// stacking).
-@property (strong, nonatomic, nullable) Open4IDAdsBannerObjC *banner;
+/// Optional host bridge: owns configuration, ATT/UMP/Google Mobile Ads
+/// initialization, banner layout, full-screen ads, and semantic events.
+@property (strong, nonatomic, nullable) Open4IDAdsBridge *bridge;
 
 /// One-shot guard for the launch-time autotest (full-screen ads cover and
 /// re-expose the view).
@@ -116,12 +119,15 @@ static NSString *AdsKey(NSError *error) {
                                          title:@"Bundle ID"
                                          value:@"com.open4id.example.ios"];
 
-    [stack addArrangedSubview:[self sectionLabel:@"Ads (Open4IDAds)"]];
+    [stack addArrangedSubview:[self sectionLabel:@"Ads (Open4IDAdsBridge)"]];
     [stack addArrangedSubview:[self button:@"Ads: configure + initialize"
                                     action:@selector(configureAndInitialize)]];
     [stack addArrangedSubview:[self button:@"Ads: apply Google test block"
                                     action:@selector(applyGoogleTestBlock)]];
     [stack addArrangedSubview:[self button:@"Ads: banner" action:@selector(showBanner)]];
+    [stack addArrangedSubview:[self button:@"Ads: centered banner (320pt)"
+                                    action:@selector(showCenteredBanner)]];
+    [stack addArrangedSubview:[self button:@"Ads: hide banner" action:@selector(hideBanner)]];
     [stack addArrangedSubview:[self button:@"Ads: interstitial" action:@selector(showInterstitial)]];
     [stack addArrangedSubview:[self button:@"Ads: rewarded" action:@selector(showRewarded)]];
 
@@ -215,86 +221,124 @@ static NSString *AdsKey(NSError *error) {
     [text writeToURL:url atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
-#pragma mark Ads actions
+#pragma mark Bridge lifecycle and semantic events
 
-/// Standalone configuration: the SDK performs its own bootstrap call for
-/// the public ads block, then Google Mobile Ads is initialized with the
-/// configured app ID and test devices.
-- (void)configureAndInitialize {
-    [self configureAndInitializeWithCompletion:nil];
-}
-
-/// Same flow with an optional completion (runs on the main queue after
-/// initialize finished, `succeeded` = both steps applied); the launch-time
-/// autotest chains the format exercise off it instead of a fixed delay.
-- (void)configureAndInitializeWithCompletion:(void (^ _Nullable)(BOOL succeeded))completion {
+/// Fresh bridge bound to this controller as both the full-screen presenter
+/// (top-most surface) and the banner root view, with the semantic event
+/// sink installed before any configuration/initialization call.
+- (Open4IDAdsBridge *)makeBridge {
     __weak typeof(self) weakSelf = self;
-    [Open4IDAdsObjC configureWithAppId:self.appIdField.text
-                           environment:self.environmentField.text
-                         publicSdkKey:self.publicSdkKeyField.text
-                              bundleId:self.bundleIdField.text
-                              endpoint:self.endpointField.text
-                            completion:^(NSError *error) {
-        if (error) {
-            [weakSelf log:[NSString stringWithFormat:@"ads configure failed: %@", AdsKey(error)]];
-            if (completion) { completion(NO); }
-            return;
+    Open4IDAdsBridge *bridge = [[Open4IDAdsBridge alloc]
+        initWithPresenterResolver:^UIViewController * _Nullable {
+            return weakSelf;
         }
-        // App Tracking Transparency first (Ask App Not to Track): requested
-        // only while the status is not determined and the app declares a
-        // usage description; Apple shows the prompt at most once per
-        // install. Then the consent-gated initialize: the SDK gathers
-        // GDPR/TCF consent through the UMP SDK before the Google Mobile Ads
-        // SDK starts; consent failures carry ads.consent.* keys.
-        if ([NSBundle.mainBundle objectForInfoDictionaryKey:
-                @"NSUserTrackingUsageDescription"] != nil
-            && [ATTrackingManager trackingAuthorizationStatus]
-                == ATTrackingManagerAuthorizationStatusNotDetermined) {
-            [ATTrackingManager
-                requestTrackingAuthorizationWithCompletionHandler:^(
-                    ATTrackingManagerAuthorizationStatus status) {
-                [weakSelf initializeAdsThen:completion];
-            }];
-            return;
-        }
-        [weakSelf initializeAdsThen:completion];
-    }];
+        rootViewControllerResolver:^UIViewController * _Nullable {
+            return weakSelf;
+        }];
+    bridge.onEvent = ^(NSString *event, NSDictionary<NSString *, id> *payload) {
+        [weakSelf handleBridgeEvent:event payload:payload];
+    };
+    return bridge;
 }
 
-/// Consent-gated initialize (UMP first, then Google Mobile Ads); the view
-/// controller presents the UMP form when one is required.
-- (void)initializeAdsThen:(void (^ _Nullable)(BOOL succeeded))completion {
-    __weak typeof(self) weakSelf = self;
-    [Open4IDAdsObjC initializeFromViewController:self
-                                      completion:^(NSError *initError) {
-        if (initError) {
-            [weakSelf log:[NSString stringWithFormat:@"ads initialize failed: %@",
-                                              AdsKey(initError)]];
-            if (completion) { completion(NO); }
-            return;
-        }
-        [weakSelf log:[NSString stringWithFormat:@"ads: initialized (isEnabled=%@, att=%@)",
-                     Open4IDAdsObjC.isEnabled ? @"YES" : @"NO",
-                     [self appTrackingStatusName]]];
-        if (completion) { completion(YES); }
-    }];
+- (Open4IDAdsBridge *)currentBridge {
+    if (!self.bridge) {
+        self.bridge = [self makeBridge];
+    }
+    return self.bridge;
 }
 
-/// The ATT decision for the log console.
+/// Semantic bridge events → log console. Payload keys are stable primitives
+/// (`key`, `message`, `format`, `amount`, `status`, `can_request_ads`, …);
+/// the bridge never emits Lua ids or publisher credentials.
+- (void)handleBridgeEvent:(NSString *)event payload:(NSDictionary<NSString *, id> *)payload {
+    if ([event isEqualToString:Open4IDAdsBridgeEvents.initialized]) {
+        [self log:[NSString stringWithFormat:
+            @"ads: initialized (isEnabled=%@, consent=%@, canRequestAds=%@, att=%@)",
+            self.bridge.isEnabled ? @"YES" : @"NO",
+            self.bridge.consentStatus,
+            self.bridge.canRequestAds ? @"YES" : @"NO",
+            [self appTrackingStatusName]]];
+    } else if ([event isEqualToString:Open4IDAdsBridgeEvents.error]) {
+        NSString *key = payload[@"key"] ?: @"unknown";
+        NSString *message = payload[@"message"] ?: @"";
+        [self log:[NSString stringWithFormat:@"ads error: %@ (%@)", key, message]];
+    } else if ([event isEqualToString:Open4IDAdsBridgeEvents.rewardEarned]) {
+        [self log:[NSString stringWithFormat:@"ads: REWARD earned type=%@ amount=%@",
+                   payload[@"format"] ?: @"unknown", payload[@"amount"] ?: @0]];
+    } else if ([event isEqualToString:Open4IDAdsBridgeEvents.dismissed]) {
+        [self log:[NSString stringWithFormat:@"ads: %@ dismissed",
+                   payload[@"format"] ?: @"ad"]];
+    } else if ([event isEqualToString:Open4IDAdsBridgeEvents.consentChanged]) {
+        [self log:[NSString stringWithFormat:
+            @"ads: consent changed status=%@ canRequestAds=%@ privacyOptionsRequired=%@",
+            payload[@"status"] ?: @"unknown",
+            [payload[@"can_request_ads"] boolValue] ? @"YES" : @"NO",
+            [payload[@"privacy_options_required"] boolValue] ? @"YES" : @"NO"]];
+    } else {
+        [self log:[NSString stringWithFormat:@"event %@ %@", event, payload]];
+    }
+}
+
+/// The bridge's ATT decision for the log console.
 - (NSString *)appTrackingStatusName {
-    switch ([ATTrackingManager trackingAuthorizationStatus]) {
-        case ATTrackingManagerAuthorizationStatusNotDetermined: return @"not_determined";
-        case ATTrackingManagerAuthorizationStatusRestricted: return @"restricted";
-        case ATTrackingManagerAuthorizationStatusDenied: return @"denied";
-        case ATTrackingManagerAuthorizationStatusAuthorized: return @"authorized";
+    switch (self.bridge.appTrackingStatus) {
+        case Open4IDAdsBridgeATTStatusNotDetermined: return @"not_determined";
+        case Open4IDAdsBridgeATTStatusRestricted: return @"restricted";
+        case Open4IDAdsBridgeATTStatusDenied: return @"denied";
+        case Open4IDAdsBridgeATTStatusAuthorized: return @"authorized";
     }
     return @"unknown";
 }
 
+#pragma mark Ads actions
+
+/// Standalone configuration + initialization through the bridge: the bridge
+/// runs its one-time sequence — standalone bootstrap → gated ATT prompt →
+/// UMP consent → Google Mobile Ads — and reports the semantic outcome.
+- (void)configureAndInitialize {
+    [self configureAndInitializeWithCompletion:nil];
+}
+
+/// Same flow with an optional completion (`succeeded` = the bridge
+/// initialized); the launch-time autotest chains the format exercise off it
+/// instead of a fixed delay.
+- (void)configureAndInitializeWithCompletion:(void (^ _Nullable)(BOOL succeeded))completion {
+    // A bridge's configuration is one-shot and immutable; recreate it for a
+    // fresh configure+initialize and drop any banner from the old bridge.
+    [self.bridge removeBanner];
+    Open4IDAdsBridge *bridge = [self makeBridge];
+    self.bridge = bridge;
+
+    Open4IDAdsBridgeConfiguration *configuration =
+        [[Open4IDAdsBridgeConfiguration alloc]
+            initWithAppId:self.appIdField.text ?: @""
+              environment:self.environmentField.text ?: @""
+             publicSdkKey:self.publicSdkKeyField.text ?: @""
+                 bundleId:self.bundleIdField.text ?: @""
+                 endpoint:self.endpointField.text.length > 0 ? self.endpointField.text : nil];
+    __weak typeof(self) weakSelf = self;
+    [bridge configureWithConfiguration:configuration
+                            completion:^(NSError * _Nullable error) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) {
+            if (completion) { completion(NO); }
+            return;
+        }
+        if (error) {
+            [strongSelf log:[NSString stringWithFormat:@"ads configure/initialize failed: %@",
+                                                       AdsKey(error)]];
+            if (completion) { completion(NO); }
+            return;
+        }
+        if (completion) { completion(YES); }
+    }];
+}
+
 /// Host-injected configuration: apply an already-parsed bootstrap `ads`
-/// block without another network call. This sample injects Google's
-/// official TEST ids, so the run serves test ads on every simulator and
-/// registered test device. Real hosts parse their own bootstrap response
+/// block to the bridge without another network call. This sample injects
+/// Google's official TEST ids, so the run serves test ads on every simulator
+/// and registered test device. Real hosts parse their own bootstrap response
 /// (or hand-build the ads block) and call the same entry point.
 - (void)applyGoogleTestBlock {
     NSDictionary<NSString *, id> *iosPlatform = @{
@@ -307,88 +351,49 @@ static NSString *AdsKey(NSError *error) {
     NSDictionary<NSString *, id> *bootstrap = @{
         @"ads": @{@"enabled": @YES, @"admob": @{@"ios": iosPlatform}},
     };
-    NSError *error = nil;
-    [Open4IDAdsObjC configureWithBootstrapDictionary:bootstrap error:&error];
+    Open4IDAdsBridge *bridge = [self currentBridge];
+    NSError *error = [bridge configureWithBootstrapDictionary:bootstrap];
     if (error) {
         [self log:[NSString stringWithFormat:@"ads configure failed: %@", AdsKey(error)]];
         return;
     }
     [self log:[NSString stringWithFormat:@"ads: applied Google test block (isEnabled=%@)",
-               Open4IDAdsObjC.isEnabled ? @"YES" : @"NO"]];
+               bridge.isEnabled ? @"YES" : @"NO"]];
 }
 
+/// Default bottom banner from the Portal-configured (or test-block) unit id.
+/// Safe to call before initialize: the bridge queues the request and flushes
+/// it when the initialization sequence succeeds.
 - (void)showBanner {
-    NSError *error = nil;
-    Open4IDAdsBannerObjC *banner =
-        [[Open4IDAdsBannerObjC alloc] initWithRootViewController:self error:&error];
-    if (!banner) {
-        [self log:[NSString stringWithFormat:@"ads banner failed: %@", AdsKey(error)]];
-        return;
-    }
-    // Replace any previous banner instead of stacking them.
-    [self.banner.view removeFromSuperview];
-    UIView *view = banner.view;
-    view.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:view];
-    [NSLayoutConstraint activateConstraints:@[
-        [view.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor],
-        [view.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-    ]];
-    [banner load];
-    self.banner = banner;
+    Open4IDAdsBridge *bridge = [self currentBridge];
+    [bridge showBannerAtPosition:Open4IDAdsBridgeBannerPositionBottom];
     [self log:@"ads: banner requested (Test Ad expected on simulators/registered devices)"];
 }
 
+/// Centered, narrower banner capped at 320 points: the bridge requests an
+/// anchored adaptive banner of that width and centers it horizontally in
+/// this root view's safe area.
+- (void)showCenteredBanner {
+    Open4IDAdsBridge *bridge = [self currentBridge];
+    [bridge showBannerAtPosition:Open4IDAdsBridgeBannerPositionBottom maxWidth:320];
+    [self log:@"ads: centered banner requested (maxWidth=320pt)"];
+}
+
+- (void)hideBanner {
+    [self.bridge hideBanner];
+    [self log:@"ads: banner hidden"];
+}
+
 - (void)showInterstitial {
-    NSError *error = nil;
-    Open4IDAdsInterstitialObjC *interstitial = [Open4IDAdsInterstitialObjC makeWithError:&error];
-    if (!interstitial) {
-        [self log:[NSString stringWithFormat:@"ads interstitial failed: %@", AdsKey(error)]];
-        return;
-    }
-    [interstitial loadWithCompletion:^(NSError *loadError) {
-        if (loadError) {
-            [self log:[NSString stringWithFormat:@"ads interstitial load failed: %@",
-                                             AdsKey(loadError)]];
-            return;
-        }
-        if (!interstitial.isLoaded) {
-            [self log:@"ads: interstitial not ready"];
-            return;
-        }
-        [interstitial presentFromViewController:self completion:^{
-            [self log:@"ads: interstitial dismissed"];
-        }];
-    }];
+    Open4IDAdsBridge *bridge = [self currentBridge];
+    [bridge showInterstitial];
+    [self log:@"ads: interstitial requested"];
 }
 
 - (void)showRewarded {
-    NSError *error = nil;
-    Open4IDAdsRewardedObjC *rewarded = [Open4IDAdsRewardedObjC makeWithError:&error];
-    if (!rewarded) {
-        [self log:[NSString stringWithFormat:@"ads rewarded failed: %@", AdsKey(error)]];
-        return;
-    }
-    // onReward fires when the player earns the reward (format, amount);
-    // grant the reward in your game here.
-    rewarded.onReward = ^(NSString *format, NSInteger amount) {
-        [self log:[NSString stringWithFormat:@"ads: REWARD earned type=%@ amount=%ld",
-                   format, (long)amount]];
-    };
-    [rewarded loadWithCompletion:^(NSError *loadError) {
-        if (loadError) {
-            [self log:[NSString stringWithFormat:@"ads rewarded load failed: %@",
-                                             AdsKey(loadError)]];
-            return;
-        }
-        if (!rewarded.isLoaded) {
-            [self log:@"ads: rewarded not ready"];
-            return;
-        }
-        [rewarded presentFromViewController:self completion:^{
-            [self log:@"ads: rewarded dismissed"];
-        }];
-    }];
+    Open4IDAdsBridge *bridge = [self currentBridge];
+    [bridge showRewarded];
+    [self log:@"ads: rewarded requested"];
 }
 
 #pragma mark Autotest
@@ -410,9 +415,10 @@ static NSString *AdsKey(NSError *error) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         [weakSelf log:@"autotest: ads configure + initialize"];
-        // Chain the format exercise off the async configure completion
-        // (not a fixed delay), so the banner/interstitial/rewarded call can
-        // never race the bootstrap + Google Mobile Ads startup.
+        // Chain the format exercise off the async configure+initialize
+        // completion (not a fixed delay), so the banner/interstitial/rewarded
+        // call can never race the bootstrap + ATT + UMP + Google Mobile Ads
+        // startup.
         [weakSelf configureAndInitializeWithCompletion:^(BOOL succeeded) {
             if (!succeeded) {
                 [weakSelf log:@"autotest: configure/initialize failed; stopping"];

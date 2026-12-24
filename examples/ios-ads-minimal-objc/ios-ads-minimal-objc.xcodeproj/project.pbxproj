@@ -11,6 +11,7 @@
 		C10000000000000000000B02 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000A02 /* AppDelegate.m */; };
 		C10000000000000000000B03 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000A04 /* ViewController.m */; };
 		C10000000000000000000B04 /* Open4IDAds in Frameworks */ = {isa = PBXBuildFile; productRef = C10000000000000000000D01 /* Open4IDAds */; };
+		C10000000000000000000B07 /* Open4IDAdsBridge in Frameworks */ = {isa = PBXBuildFile; productRef = C10000000000000000000D03 /* Open4IDAdsBridge */; };
 		C10000000000000000000B05 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000A06 /* Assets.xcassets */; };
 		C10000000000000000000B06 /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000A08 /* SceneDelegate.m */; };
 /* End PBXBuildFile section */
@@ -34,6 +35,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C10000000000000000000B04 /* Open4IDAds in Frameworks */,
+				C10000000000000000000B07 /* Open4IDAdsBridge in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,6 +92,7 @@
 			name = "ios-ads-minimal-objc";
 			packageProductDependencies = (
 				C10000000000000000000D01 /* Open4IDAds */,
+				C10000000000000000000D03 /* Open4IDAdsBridge */,
 			);
 			productName = "ios-ads-minimal-objc";
 			productReference = C10000000000000000000C01 /* ios-ads-minimal-objc.app */;
@@ -289,6 +292,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */;
 			productName = Open4IDAds;
+		};
+		C10000000000000000000D03 /* Open4IDAdsBridge */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C10000000000000000000D02 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */;
+			productName = Open4IDAdsBridge;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
