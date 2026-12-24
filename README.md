@@ -20,15 +20,12 @@ are unaffected.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.3.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.4.0"),
 ]
 ```
 
-Add the `Open4IDAds` product to your app target. The package serves a
-prebuilt XCFramework from this repository's GitHub Release and resolves the
-`GoogleMobileAds` and `GoogleUserMessagingPlatform` dependencies
-automatically (0.3.0 gathers GDPR/TCF v2.2 consent through Google's UMP SDK
-before the Google Mobile Ads SDK starts — EU user consent policy).
+The SwiftPM host serves a prebuilt XCFramework and resolves the
+`GoogleMobileAds` dependency automatically.
 
 The host must also carry the AdMob application id in its `Info.plist`
 (`GADApplicationIdentifier`) — the value equals the Portal's AdMob app ID for
@@ -41,7 +38,9 @@ iOS. The Google Mobile Ads SDK validates it at startup.
 let configuration = try await Open4IDAds.configure(
     appId: "app_…", environment: "production",
     publicSdkKey: "sdk_pk_…", bundleId: Bundle.main.bundleIdentifier!)
-try await Open4IDAds.initialize()
+// Consent-gated: gathers GDPR/TCF consent through Google's UMP SDK before
+// the Google Mobile Ads SDK starts (EU user consent policy, EEA/UK).
+try await Open4IDAds.initialize(from: viewController)
 ```
 
 Hosts that already bootstrap through the core SDK can hand over the parsed
@@ -49,8 +48,14 @@ Hosts that already bootstrap through the core SDK can hand over the parsed
 
 ```swift
 try Open4IDAds.configure(with: adsConfiguration)
-try await Open4IDAds.initialize()
+try await Open4IDAds.initialize(from: viewController)
 ```
+
+Consent queries stay host-readable: `Open4IDAds.consentStatus`
+(`unknown | not_required | required | obtained`), `canRequestAds`,
+`privacyOptionsRequired`, and `showPrivacyOptionsForm(from:)` for the
+privacy settings entry point. Consent failures throw `AdsError` with an
+`ads.consent.*` key.
 
 Every entry point throws `AdsError.disabled` when the Portal block says
 disabled — the host code path stays uniform.
@@ -96,7 +101,7 @@ queue.
 ```objc
 Open4IDAdsObjC configureWithAppId:environment:publicSdkKey:bundleId:completion:
 // or ...endpoint:completion: for a custom Core API base
-[Open4IDAdsObjC initializeWithCompletion:];
+[Open4IDAdsObjC initializeFromViewController:self completion:]; // UMP consent first
 // Already hold the parsed bootstrap dictionary (no second network call):
 [Open4IDAdsObjC configureWithBootstrapDictionary:bootstrap error:&error];
 // ...or its ads block directly:
@@ -119,6 +124,71 @@ rewarded.onReward = ^(NSString *format, NSInteger amount) { /* grant reward */ }
 
 See `USER_GUIDE.md` for the complete Objective-C sample.
 
+## Optional host bridge: `Open4IDAdsBridge`
+
+The package also ships an optional, additive product for native hosts:
+`Open4IDAdsBridge`. It owns the glue every game otherwise duplicates —
+configuration, the ATT → UMP → Google Mobile Ads initialization sequence,
+banner/interstitial/rewarded presentation, and a pending-action queue — and
+reports through one semantic event callback. Hosts keep only their
+configuration values and view-controller resolvers; hosts that prefer the
+raw facade can ignore the product entirely (it changes nothing about
+`Open4IDAds`).
+
+```swift
+// Select the `Open4IDAdsBridge` product instead of (or next to) `Open4IDAds`.
+let bridge = Open4IDAdsBridge(
+    presenterResolver: { topMostViewController() },
+    rootViewControllerResolver: { window.rootViewController })
+bridge.onEvent = { event, payload in /* ads.initialized, ads.error, … */ }
+
+// Standalone configuration (fields stay host-owned; nothing is embedded):
+bridge.configure(with: Open4IDAdsBridgeConfiguration(
+    appId: "app_…", environment: "production",
+    publicSdkKey: "sdk_pk_…", bundleId: Bundle.main.bundleIdentifier ?? "")) { _ in }
+bridge.initialize { _ in } // ATT (gated/deferred) → UMP consent → GMA
+
+bridge.showBanner(at: .bottom)   // safe-area layout; hideBanner()/removeBanner()
+bridge.showInterstitial()
+bridge.showRewarded()            // emits ads.rewardEarned + ads.dismissed
+```
+
+```objc
+#import <Open4IDAdsBridge/Open4IDAdsBridge-Swift.h>
+
+Open4IDAdsBridge *bridge =
+    [[Open4IDAdsBridge alloc] initWithPresenterResolver:^UIViewController * _Nullable { … }
+                                   rootViewControllerResolver:^UIViewController * _Nullable { … }];
+bridge.onEvent = ^(NSString *event, NSDictionary<NSString *, id> *payload) { … };
+[bridge configureWithConfiguration:configuration completion:^(NSError *error) { … }];
+[bridge initializeWithCompletion:^(NSError *error) { … }];
+// Or, when the app already holds the parsed bootstrap:
+NSError *error = [bridge configureWithBootstrapDictionary:bootstrap];
+```
+
+Behavior highlights:
+
+- One-time initialization sequence, retryable after failure: ATT is
+  requested only when `NSUserTrackingUsageDescription` exists, the status is
+  still `notDetermined`, and the app is active (deferred until active
+  otherwise); then UMP consent and Google Mobile Ads start through
+  `Open4IDAds`. Ad actions requested before initialization completes are
+  queued and flushed in order on success; a failed sequence clears the
+  queue, emits `ads.error`, and permits a retry.
+- Errors keep the documented domains: `Open4IDAds` with the `ads.*`
+  `userInfo["key"]` values for SDK failures, `Open4IDAdsBridge` with
+  `bridge.not_configured` / `bridge.invalid_configuration` /
+  `bridge.presenter_unavailable` for bridge-state failures.
+- Events (`ads.initialized`, `ads.error`, `ads.rewardEarned`,
+  `ads.dismissed`, `ads.consentChanged`) carry stable primitive payload
+  keys only — no scripting ids, no publisher credentials. Completions and
+  events run on the main queue.
+- Consent and ATT queries mirror the raw facade (`consentStatus`,
+  `canRequestAds`, `privacyOptionsRequired`, `showPrivacyOptionsForm`,
+  `appTrackingStatus`, `requestTrackingAuthorization`, `openTrackingSettings`).
+
+See `USER_GUIDE.md` ("Host bridge") for the full walkthrough.
+
 ## Testing
 
 Google serves test ads automatically on simulators. For physical devices,
@@ -126,14 +196,13 @@ register the device hash the SDK prints in logs ("Use this device id to
 register test devices") in the Portal's Ads tab (`test_devices`); the ads SDK
 applies the list before initialization.
 
-## Example and distribution
+## Building and testing this package (monorepo source)
 
-- [USER_GUIDE.md](USER_GUIDE.md) — step-by-step integration from the
-  Publisher Portal's **Ads** tab to a served ad.
-- [examples/ios-ads-minimal](examples/ios-ads-minimal/README.md) — runnable
-  iOS sample consuming this package.
-- `SHA256SUMS` — checksum of the XCFramework release asset pinned by
-  `Package.swift`.
+The Google Mobile Ads SDK has no macOS support, so use an iOS destination:
 
-This repository distributes the prebuilt XCFramework; Swift sources and unit
-tests stay in the private Open4ID repository.
+```bash
+xcodebuild test -scheme Open4IDAds \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro Max'
+```
+
+The prebuilt release artifact is built by `Scripts/build-xcframework.sh`.

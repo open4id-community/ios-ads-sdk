@@ -288,7 +288,7 @@
 			repositoryURL = "https://github.com/open4id-community/ios-sdk";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.1;
+				minimumVersion = 1.2.0;
 			};
 		};
 		A10000000000000000000D07 /* XCRemoteSwiftPackageReference "ios-ads-sdk" */ = {
@@ -296,7 +296,7 @@
 			repositoryURL = "https://github.com/open4id-community/ios-ads-sdk";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.2.0;
+				minimumVersion = 0.4.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

@@ -37,9 +37,9 @@ not a sample bug.
 The project resolves two SwiftPM packages:
 
 - [open4id-community/ios-sdk](https://github.com/open4id-community/ios-sdk)
-  (from `1.1.1`) — the core `Open4IDSDK` (auth + payments, dependency-free)
+  (from `1.2.0`) — the core `Open4IDSDK` (auth + payments, dependency-free)
 - [open4id-community/ios-ads-sdk](https://github.com/open4id-community/ios-ads-sdk)
-  (from `0.2.0`) — the ads `Open4IDAds` package, which carries the
+  (from `0.4.0`) — the ads `Open4IDAds` package, which carries the
   `GoogleMobileAds` dependency
 
 ## Info.plist

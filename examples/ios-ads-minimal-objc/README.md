@@ -58,7 +58,7 @@ that is the SDK's fail-fast contract, not a sample bug.
 ## Package wiring and the import form
 
 The project references the published package through SwiftPM:
-`https://github.com/open4id-community/ios-ads-sdk` (from `0.2.0`), which
+`https://github.com/open4id-community/ios-ads-sdk` (from `0.4.0`), which
 serves the checksum-pinned `Open4IDAds` XCFramework and resolves the
 `GoogleMobileAds` dependency.
 

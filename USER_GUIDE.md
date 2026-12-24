@@ -25,7 +25,7 @@ In Xcode: File → Add Package Dependencies… → enter
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.3.0"),
+    .package(url: "https://github.com/open4id-community/ios-ads-sdk", from: "0.4.0"),
 ]
 ```
 
@@ -326,7 +326,105 @@ Objective-C hosts read the same stable key from `NSError.userInfo[@"key"]`
 4. Flip the Portal block off and confirm every entry point throws
    `AdsError.disabled` and no ad loads.
 
-## 9. Notes
+## 9. Optional host bridge (`Open4IDAdsBridge`)
+
+Sections 4–6 use the raw facade directly. If you would rather hand the whole
+ads lifecycle to the SDK — configuration, ATT/UMP ordering, presentation, and
+the pending-action queue — select the additional `Open4IDAdsBridge` product
+(additive; the `Open4IDAds` facade is unchanged) and wire your resolvers:
+
+```swift
+import Open4IDAdsBridge
+
+let bridge = Open4IDAdsBridge(
+    presenterResolver: { topMostViewController() },          // full-screen ads + UMP forms
+    rootViewControllerResolver: { window.rootViewController }) // banner layout
+
+bridge.onEvent = { event, payload in
+    switch event {
+    case Open4IDAdsBridgeEvents.initialized: break          // consent_status, can_request_ads
+    case Open4IDAdsBridgeEvents.error: break                // key, message (+ format/detail/…)
+    case Open4IDAdsBridgeEvents.rewardEarned: break         // format, amount
+    case Open4IDAdsBridgeEvents.dismissed: break            // format (interstitial | rewarded)
+    case Open4IDAdsBridgeEvents.consentChanged: break       // status, can_request_ads, privacy_options_required
+    default: break
+    }
+}
+
+// Configuration stays host-owned; standalone fields (endpoint optional):
+bridge.configure(with: Open4IDAdsBridgeConfiguration(
+    appId: "app_…", environment: "production",
+    publicSdkKey: "sdk_pk_…", bundleId: Bundle.main.bundleIdentifier ?? "")) { error in }
+
+// One call runs the full sequence, once, retryable after failure:
+// ATT (only with a usage description, while notDetermined and active —
+// deferred until active otherwise) → UMP consent → Google Mobile Ads.
+bridge.initialize { error in }
+
+// Serving (safe to call immediately — actions queue until initialized):
+bridge.showBanner(at: .bottom)   // pinned to the root view's safe area
+bridge.showBanner(at: .bottom, maxWidth: 320) // centered, capped at 320pt
+bridge.hideBanner()              // or removeBanner()
+bridge.showInterstitial()
+bridge.showRewarded()
+```
+
+The optional `maxWidth` (Objective-C `showBannerAtPosition:maxWidth:`)
+requests an anchored adaptive banner of that width in points, centered
+horizontally in the root view. Omit it or pass `0` for the standard banner.
+The previous banner is replaced and the width travels with queued requests.
+
+```objc
+#import <Open4IDAdsBridge/Open4IDAdsBridge-Swift.h>
+
+Open4IDAdsBridge *bridge =
+    [[Open4IDAdsBridge alloc] initWithPresenterResolver:^UIViewController * _Nullable { … }
+                                   rootViewControllerResolver:^UIViewController * _Nullable { … }];
+bridge.onEvent = ^(NSString *event, NSDictionary<NSString *, id> *payload) { … };
+
+[bridge configureWithConfiguration:configuration completion:^(NSError *error) { … }];
+[bridge initializeWithCompletion:^(NSError *error) { … }];
+
+[bridge showBannerAtPosition:Open4IDAdsBridgeBannerPositionBottom];
+// Optional narrower centered banner (points):
+[bridge showBannerAtPosition:Open4IDAdsBridgeBannerPositionBottom maxWidth:320];
+[bridge showInterstitial];
+[bridge showRewarded];
+```
+
+Already bootstrapped through your own code? Skip the standalone fields and
+hand over the parsed block (no second network call):
+
+```objc
+NSError *error = [bridge configureWithBootstrapDictionary:bootstrap];
+// or its `ads` block alone: [bridge configureWithAdsDictionary:ads];
+[bridge initializeWithCompletion:nil];
+```
+
+Contract notes:
+
+- **Queue**: ad actions requested before initialization completes are queued
+  and flushed in request order on success. A failed sequence clears the
+  queue, emits `ads.error` with the failing step's key, and permits a retry
+  on the next action or `initialize` call.
+- **ATT**: the prompt is requested only when `NSUserTrackingUsageDescription`
+  exists in Info.plist, the status is still `notDetermined`, and the app is
+  active (a launch into the background defers the request until
+  `UIApplicationDidBecomeActiveNotification`). `appTrackingStatus`,
+  `requestTrackingAuthorization(completion:)`, and `openTrackingSettings()`
+  are available for your own settings UI.
+- **Consent**: `consentStatus`, `canRequestAds`, `privacyOptionsRequired`
+  mirror the raw facade; `showPrivacyOptionsForm(completion:)` presents the
+  UMP privacy options form with your resolved presenter and emits
+  `ads.consentChanged` on success.
+- **Errors**: SDK failures keep the `Open4IDAds` domain and `ads.*` keys
+  (section 7); bridge-state failures use the `Open4IDAdsBridge` domain with
+  `bridge.not_configured`, `bridge.invalid_configuration`, or
+  `bridge.presenter_unavailable` in `userInfo[@"key"]`.
+- **Threading**: completions and events run on the main queue. Call from any
+  thread; the bridge hops.
+
+## 10. Notes
 
 - The SDK never gates gameplay on ads: every failure is a typed error the
   host catches.
