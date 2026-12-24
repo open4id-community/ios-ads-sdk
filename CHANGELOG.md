@@ -44,6 +44,12 @@ product and target are unchanged):
   `Open4IDAdsBridgeObjCTests` (pure Objective-C compile tests, 2 tests);
   a shared `Open4IDAds` scheme keeps `xcodebuild test -scheme Open4IDAds`
   covering every test bundle.
+- **Example**: `examples/ios-ads-minimal-objc` now consumes
+  `Open4IDAdsBridge` (configuration/initialize plus parsed Google-test block,
+  default banner, centered 320pt banner, hide banner, interstitial, rewarded,
+  semantic events); its published SwiftPM variant imports the generated
+  headers directly. The Swift `ios-ads-minimal` stays a direct raw-SDK
+  reference.
 
 ## 0.3.0 (2026-12-23)
 
